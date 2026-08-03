@@ -1,0 +1,12 @@
+diff --git a/node_modules/react-native/gradle/libs.versions.toml b/node_modules/react-native/gradle/libs.versions.toml
+index b4808dd..51c4d7d 100644
+--- a/node_modules/react-native/gradle/libs.versions.toml
++++ b/node_modules/react-native/gradle/libs.versions.toml
+@@ -7,6 +7,6 @@
+ ndkVersion = "27.1.12297006"
+ # Dependencies versions
+-agp = "8.12.0"
++agp = "8.13.2"
+ androidx-annotation = "1.6.0"
+ androidx-appcompat = "1.7.0"
+ androidx-autofill = "1.3.0"

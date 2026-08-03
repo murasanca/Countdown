@@ -1,0 +1,22 @@
+{
+  "build": {
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "distribution": "store",
+      "ios": {
+        "resourceClass": "m-medium"
+      }
+    }
+  },
+  "cli": {
+    "appVersionSource": "local",
+    "version": ">= 21.4.0"
+  },
+  "submit": {
+    "production": {
+      "ios": {}
+    }
+  }
+}
