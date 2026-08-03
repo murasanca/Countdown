@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-	<span aria-disabled="true">App Store</span>
+	<a href="https://apps.apple.com/app/id6797364187" target="_blank">App Store</a>
 	 ·
 	<a href="https://play.google.com/store/apps/details?id=com.murasanca.Countdown" target="_blank">Google Play</a>
 </p>
