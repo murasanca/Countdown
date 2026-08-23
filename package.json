@@ -1,21 +1,25 @@
 {
   "dependencies": {
     "@expo-google-fonts/gidole": "^0.4.0",
+    "@expo/vector-icons": "^15.0.2",
     "expo": "~57.0.9",
     "expo-asset": "~57.0.8",
-    "expo-audio": "~57.0.3",
+    "expo-audio": "~57.0.4",
+    "expo-build-properties": "~57.0.13",
     "expo-font": "~57.0.1",
     "expo-haptics": "~57.0.1",
     "expo-navigation-bar": "~57.0.2",
-    "expo-notifications": "~57.0.8",
-    "expo-screen-orientation": "~57.0.1",
+    "expo-notifications": "~57.0.13",
+    "expo-sharing": "~57.0.8",
     "expo-splash-screen": "~57.0.5",
     "expo-sqlite": "~57.0.1",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.2",
     "react": "19.2.3",
     "react-native": "0.86.2",
-    "react-native-screens": "~4.26.0"
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-view-shot": "5.1.0"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
@@ -32,5 +36,5 @@
     "start": "expo start",
     "typecheck": "tsc --noEmit"
   },
-  "version": "2026.8.3"
+  "version": "2026.8.23"
 }

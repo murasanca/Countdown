@@ -13,8 +13,6 @@ const { resolve } = require('path');
 
 const LARGE_ICON_NAME = 'notification_large_icon';
 const LARGE_ICON_PATH = `@drawable/${LARGE_ICON_NAME}`;
-const PROPERTY_NAME =
-    'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY';
 const PROVIDER_NAME = 'expo.modules.filesystem.FileSystemFileProvider';
 
 function withAndroidRuntime(config)
@@ -218,26 +216,18 @@ subprojects {
                     }
                 );
             }
-            activity.$['android:screenOrientation'] = 'sensorPortrait';
-            application.property ??= [];
-            const property = application.property.find(
-                item => item.$['android:name'] === PROPERTY_NAME
-            );
-
-            if (property)
+            delete activity.$['android:screenOrientation'];
+            if (application.property)
             {
-                property.$['android:value'] = 'true';
-            }
-            else
-            {
-                application.property.push(
-                    {
-                        $: {
-                            'android:name': PROPERTY_NAME,
-                            'android:value': 'true',
-                        },
-                    }
+                application.property = application.property.filter(
+                    item => item.$['android:name'] !==
+                        'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY'
                 );
+
+                if (application.property.length === 0)
+                {
+                    delete application.property;
+                }
             }
 
             return manifestConfig;

@@ -6,7 +6,8 @@
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
-      "versionCode": 2,
+      "predictiveBackGestureEnabled": true,
+      "versionCode": 4,
       "userInterfaceStyle": "dark"
     },
     "backgroundColor": "#000000",
@@ -18,7 +19,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "backgroundColor": "#000000",
-      "buildNumber": "2",
+      "buildNumber": "4",
       "bundleIdentifier": "com.murasanca.Countdown",
       "config": {
         "usesNonExemptEncryption": false
@@ -32,7 +33,7 @@
       "userInterfaceStyle": "dark"
     },
     "name": "Countdown",
-    "orientation": "portrait",
+    "orientation": "default",
     "owner": "murasanca",
     "platforms": [
       "android",
@@ -40,6 +41,16 @@
     ],
     "plugins": [
       "expo-asset",
+      "expo-audio",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
       [
         "expo-navigation-bar",
         {
@@ -54,12 +65,6 @@
           "color": "#FFFFFF",
           "defaultChannel": "countdown",
           "icon": "./assets/images/notification-icon.png"
-        }
-      ],
-      [
-        "expo-screen-orientation",
-        {
-          "initialOrientation": "PORTRAIT"
         }
       ],
       [
@@ -82,6 +87,6 @@
     "scheme": "countdown",
     "slug": "Countdown",
     "userInterfaceStyle": "dark",
-    "version": "2026.8.3"
+    "version": "2026.8.23"
   }
 }

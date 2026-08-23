@@ -16,7 +16,7 @@
 <h1 align="center">Countdown</h1>
 
 <p align="center">
-	Dark, Full-Screen, Open-Source Horror Countdown App For Android And iOS.
+	A Dark, Full-Screen, Open-Source Horror Countdown App for Android and iOS.
 </p>
 
 <p align="center">
@@ -24,6 +24,39 @@
 	 ·
 	<a href="https://play.google.com/store/apps/details?id=com.murasanca.Countdown" target="_blank">Google Play</a>
 </p>
+
+## Overview
+
+Countdown is a cinematic horror countdown timer and entertainment app for Android, iPad, and iPhone devices. Inspired by the unsettling simplicity of fictional death countdown experiences, it presents an ominous estimate of the user's remaining lifetime through a minimal, full-screen interface.
+
+Each installation receives a locally generated future deadline. Countdown stores that deadline on the device, restores it between launches, and updates the remaining years, days, hours, minutes, and seconds in real time.
+
+As leading time units reach zero, Countdown turns the affected values red and triggers optional haptic feedback. A synchronized heartbeat reinforces each visible second, while permission-aware local notifications provide 24-hour and expiry reminders.
+
+Countdown is a fictional entertainment experience. It cannot determine, predict, or represent a person's actual lifespan.
+
+## Features
+
+- **Ad-Free Experience:** Use every feature without accounts, advertising, analytics, subscriptions, or tracking.
+- **Atmospheric Feedback:** Experience synchronized audio, haptics, notifications, and visual state changes.
+- **Dark Interface:** Focus on a pure black interface shaped by cinematic horror aesthetics.
+- **Full-Screen Display:** Enter an immersive, responsive layout without visible navigation bars or status bars.
+- **Local Fate Timeline:** Review significant countdown, notification, sharing, sound, and vibration events stored on the device.
+- **Local Persistence:** Keep the assigned deadline and important timeline events between app launches.
+- **Native Snapshot Sharing:** Share a clean countdown image rendered at the device's native screen resolution.
+- **Offline Operation:** Calculate, restore, and display the countdown without an internet connection.
+- **Open-Source Code:** Inspect, modify, and redistribute the project under the GNU Affero General Public License v3.
+- **Permission-Aware Notifications:** Keep the notification setting synchronized with the operating system's permission state.
+- **Responsive Layout:** Run Countdown across supported Android and iOS phones and tablets with safe-area-aware positioning.
+- **Second-Synchronized Audio:** Hear an optional heartbeat aligned with every visible second transition.
+- **Settings:** Control heartbeat audio, haptic feedback, and local notifications independently.
+- **Time Breakdown:** Read the remaining years, days, hours, minutes, and seconds at a glance.
+
+## Privacy
+
+Countdown processes its countdown, settings, and timeline entirely on the device. It does not require an account, collect personal information, display advertising, run analytics, or track users. The core experience works offline; external links and application downloads require an internet connection.
+
+Read the complete [Privacy Policy](https://murasanca.com/PrivacyPolicyCountdown).
 
 ## Development
 
@@ -36,48 +69,21 @@ npm run typecheck
 
 Countdown uses Expo Continuous Native Generation. Android and iOS projects are generated from `app.json`, dependency patches, and local config plugins.
 
-## Features
-
-- **Ad-Free Experience:** Enjoy the app without accounts, advertising, analytics, subscriptions, or tracking.
-- **Atmospheric Feedback:** Experience synchronized audio, haptics, and visual state changes.
-- **Dark Interface:** View a focused black interface inspired by cinematic horror aesthetics.
-- **Full-Screen Display:** Use an immersive portrait layout without navigation bars or status bars.
-- **Local Persistence:** Keep the assigned deadline securely on the device between app launches.
-- **Offline Operation:** Calculate and display the countdown without an internet connection.
-- **Responsive Layout:** Run the app across Android and iOS phones and tablets.
-- **Scheduled Notifications:** Receive a daily reminder and an expiry warning through local notifications.
-- **Second-Synchronized Audio:** Hear a heartbeat aligned with every visible second transition.
-- **Time Breakdown:** Read the remaining days, hours, minutes, seconds, and years at a glance.
-
 ## License
 
 Countdown is open source under the GNU Affero General Public License v3. See the [LICENSE](LICENSE).
 
-## Overview
+## Technology
 
-Countdown is a cinematic horror countdown timer and entertainment app for Android, iPad, and iPhone devices. Inspired by the fictional mobile application featured in the horror film *Countdown*, it presents an ominous estimate of the user's remaining lifetime through a minimal, full-screen interface.
-
-Each installation receives a locally generated future deadline. Countdown stores that deadline on the device, recalculates the remaining lifetime whenever the app opens, and updates the display every second.
-
-As leading time units reach zero, Countdown changes the relevant values to red and triggers haptic feedback. A synchronized heartbeat reinforces every second transition, while local notifications provide daily and expiry reminders.
-
-Countdown is an entertainment experience. It cannot determine, predict, or represent a person's actual lifespan.
-
-## Privacy
-
-Countdown processes its timer entirely on the device. It does not require accounts, collect personal information, include advertising, run analytics, or track users. Internet access may be required only for operating-system services such as application downloads or notification infrastructure.
-
-## Tech
-
-- Expo.
-- React Native.
-- TypeScript.
+- Expo
+- React Native
+- TypeScript
 
 ## Why Countdown
 
-Countdown recreates the unsettling simplicity of a fictional death countdown app without unnecessary controls or complicated setup. Open the app and the remaining lifetime appears immediately through a clear, dramatic, and responsive display.
+Countdown delivers the unsettling simplicity of a fictional death countdown app without accounts, complicated setup, or unnecessary navigation. Open the app and the remaining lifetime appears immediately through a clear, dramatic, and responsive display.
 
-Built as a lightweight scary countdown experience, Countdown combines cinematic presentation with dependable native behavior across Android and iOS devices.
+Built as a lightweight scary countdown experience, Countdown combines cinematic presentation, local persistence, native sharing, permission-aware notifications, and dependable behavior across Android and iOS devices.
 
 <hr>
 <img alt="ms" src="https://raw.githubusercontent.com/murasanca/Database/main/MS/msW1024x256.png">
