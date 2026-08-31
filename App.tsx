@@ -30,13 +30,16 @@ import {
     Alert,
     AppState,
     BackHandler,
+    Keyboard,
     Linking,
     PanResponder,
     Pressable,
     ScrollView,
+    Share,
     StyleSheet,
     Switch,
     Text,
+    TextInput,
     useWindowDimensions,
     View,
 } from 'react-native';
@@ -75,6 +78,15 @@ type LogEntry = {
     timestamp: number;
 };
 
+type LastWord = {
+    content: string;
+    createdAt: number;
+    id: string;
+    pinned: boolean;
+    title: string;
+    updatedAt: number;
+};
+
 const CHANNEL_ID = 'countdown';
 const DAILY_IDENTIFIER = 'countdown-24-hour';
 const DAY_MILLISECONDS = 86400000;
@@ -84,7 +96,9 @@ const EXPIRY_IDENTIFIER = 'countdown-expiry';
 const HOUR_SECONDS = 3600;
 const HOUR_SECONDS_INVERSE = .0002777777777777778;
 const IMMEDIATE_TOLERANCE_MILLISECONDS = 1000;
+const LAST_WORDS_STORAGE_KEY = 'countdown.last-words';
 const LOGS_STORAGE_KEY = 'countdown.logs';
+const MAX_LAST_WORDS = 256;
 const MAX_LOGS = 256;
 const MILLISECONDS_PER_SECOND = 1000;
 const MINUTE_SECONDS = 60;
@@ -395,6 +409,39 @@ function formatLogTimestamp(timestamp: number)
     ].join('.');
 }
 
+function formatLogTime(timestamp: number)
+{
+    const date = new Date(timestamp);
+
+    return [
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds(),
+    ].join('.');
+}
+
+function hasLastWordContent(word: LastWord)
+{
+    return Boolean(word.content.trim() || word.title.trim());
+}
+
+function isLastWord(value: unknown): value is LastWord
+{
+    if (!value || typeof value !== 'object')
+    {
+        return false;
+    }
+
+    const word = value as LastWord;
+
+    return typeof word.content === 'string'
+        && Number.isFinite(word.createdAt)
+        && typeof word.id === 'string'
+        && typeof word.pinned === 'boolean'
+        && typeof word.title === 'string'
+        && Number.isFinite(word.updatedAt);
+}
+
 function isLogEntry(value: unknown): value is LogEntry
 {
     if (!value || typeof value !== 'object')
@@ -441,6 +488,29 @@ function loadLogs()
                 return true;
             }
         ).slice(-MAX_LOGS);
+    }
+    catch
+    {
+        return [];
+    }
+}
+
+function loadLastWords()
+{
+    try
+    {
+        const stored = globalThis.localStorage.getItem(
+            LAST_WORDS_STORAGE_KEY
+        );
+        const parsed: unknown = stored ? JSON.parse(stored) : [];
+
+        if (!Array.isArray(parsed))
+        {
+            return [];
+        }
+
+        return parsed.filter(isLastWord).filter(hasLastWordContent)
+            .slice(0, MAX_LAST_WORDS);
     }
     catch
     {
@@ -754,7 +824,11 @@ function useCountdown(
     const player = useAudioPlayer(SOUND, PLAYER_OPTIONS);
     const criticalMask = useRef(getCriticalMask(initial.units));
     const freshAssignment = useRef(initial.assigned);
+    const immediateExpiry = useRef(initial.assigned);
+    const sessionStartedAt = useRef(Date.now());
+    const settingsRef = useRef(settings);
     const timeline = useRef(initial.timeline);
+    settingsRef.current = settings;
 
     useEffect(
         () =>
@@ -832,6 +906,7 @@ function useCountdown(
             }
 
             const enteredAt = Date.now();
+            sessionStartedAt.current = enteredAt;
             const activated = activateTimeline(
                 timeline.current,
                 enteredAt
@@ -856,7 +931,7 @@ function useCountdown(
             }
 
             if (
-                settings.haptics
+                settingsRef.current.haptics
                 && (
                 activated.renewed
                 || (nextCriticalMask & ~criticalMask.current) !== 0
@@ -868,20 +943,30 @@ function useCountdown(
 
             criticalMask.current = nextCriticalMask;
             setUnits(nextUnits);
-            const immediateExpiry = freshAssignment.current
+            immediateExpiry.current = freshAssignment.current
                 || activated.renewed;
             freshAssignment.current = false;
-            if (settings.notifications)
-            {
-                void scheduleEntryNotifications(
-                    activated.timeline.deadline,
-                    enteredAt,
-                    immediateExpiry,
-                    onNotificationsDenied
-                );
-            }
         },
-        [active, settings.haptics, settings.notifications]
+        [active]
+    );
+
+    useEffect(
+        () =>
+        {
+            if (!active || !settings.notifications)
+            {
+                return;
+            }
+
+            void scheduleEntryNotifications(
+                timeline.current.deadline,
+                sessionStartedAt.current,
+                immediateExpiry.current,
+                onNotificationsDenied
+            );
+            immediateExpiry.current = false;
+        },
+        [active, settings.notifications]
     );
 
     useEffect(
@@ -896,7 +981,7 @@ function useCountdown(
 
             function playSound()
             {
-                if (!audioConfigured || !settings.sound)
+                if (!audioConfigured || !settingsRef.current.sound)
                 {
                     return;
                 }
@@ -927,12 +1012,12 @@ function useCountdown(
                     );
                 }
 
-                if (settings.haptics && activated.renewed)
+                if (settingsRef.current.haptics && activated.renewed)
                 {
                     void haptic();
                 }
                 else if (
-                    settings.haptics
+                    settingsRef.current.haptics
                     &&
                     (nextCriticalMask & ~criticalMask.current) !== 0
                 )
@@ -948,7 +1033,7 @@ function useCountdown(
                     playSound();
                 }
 
-                if (settings.notifications && activated.renewed)
+                if (settingsRef.current.notifications && activated.renewed)
                 {
                     void scheduleExpiryNotification(
                         activated.timeline.deadline
@@ -979,9 +1064,6 @@ function useCountdown(
             active,
             audioConfigured,
             player,
-            settings.haptics,
-            settings.notifications,
-            settings.sound,
         ]
     );
 
@@ -996,6 +1078,8 @@ function CountdownApp()
         }
     );
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [kebabOpen, setKebabOpen] = useState(false);
+    const [lastWordsOpen, setLastWordsOpen] = useState(false);
     const [logs, setLogs] = useState(loadLogs);
     const [measuredDrawerWidth, setMeasuredDrawerWidth] = useState(256);
     const [settings, setSettings] = useState(loadSettings);
@@ -1004,6 +1088,9 @@ function CountdownApp()
     const insets = useSafeAreaInsets();
     const drawerMeasurements = useRef<Record<string, number>>({});
     const drawerProgress = useRef(new Animated.Value(0)).current;
+    const kebabProgress = useRef(new Animated.Value(0)).current;
+    const lastWordsProgress = useRef(new Animated.Value(0)).current;
+    const lastWordsOpenRef = useRef(false);
     const logScroll = useRef<ScrollView>(null);
     const logScrollMode = useRef<'initial' | 'new' | 'none'>('initial');
     const notificationSettingsPending = useRef(false);
@@ -1011,7 +1098,11 @@ function CountdownApp()
     const safeHeight = height - insets.bottom - insets.top;
     const safeWidth = width - insets.left - insets.right;
     const drawerWidth = Math.min(
-        measuredDrawerWidth,
+        measuredDrawerWidth + Math.max(insets.left, insets.right),
+        width - 32
+    );
+    const kebabWidth = Math.min(
+        256,
         safeWidth - 32
     );
     const units = useCountdown(settings, denyNotifications);
@@ -1024,11 +1115,19 @@ function CountdownApp()
     const contentAnimation = {
         transform: [
             {
-                translateX: drawerProgress.interpolate(
-                    {
-                        inputRange: [0, 1],
-                        outputRange: [0, drawerWidth],
-                    }
+                translateX: Animated.add(
+                    drawerProgress.interpolate(
+                        {
+                            inputRange: [0, 1],
+                            outputRange: [0, drawerWidth],
+                        }
+                    ),
+                    kebabProgress.interpolate(
+                        {
+                            inputRange: [0, 1],
+                            outputRange: [0, -kebabWidth],
+                        }
+                    )
                 ),
             },
         ],
@@ -1040,6 +1139,30 @@ function CountdownApp()
                     {
                         inputRange: [0, 1],
                         outputRange: [-drawerWidth, 0],
+                    }
+                ),
+            },
+        ],
+    };
+    const lastWordsAnimation = {
+        transform: [
+            {
+                translateY: lastWordsProgress.interpolate(
+                    {
+                        inputRange: [0, 1],
+                        outputRange: [height, 0],
+                    }
+                ),
+            },
+        ],
+    };
+    const kebabAnimation = {
+        transform: [
+            {
+                translateX: kebabProgress.interpolate(
+                    {
+                        inputRange: [0, 1],
+                        outputRange: [kebabWidth, 0],
                     }
                 ),
             },
@@ -1105,11 +1228,112 @@ function CountdownApp()
                         );
                     setDrawer(!close, close);
                 },
-                onPanResponderTerminate: () => setDrawer(true, false),
+                onPanResponderTerminate: () => setDrawer(false, false),
                 onStartShouldSetPanResponder: () => true,
             }
         ),
         [drawerProgress, drawerWidth, settings.haptics]
+    );
+    const kebabEdgePanResponder = useMemo(
+        () => PanResponder.create(
+            {
+                onMoveShouldSetPanResponder: (_, gesture) =>
+                    gesture.dx < -4
+                    && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+                onPanResponderGrant: () =>
+                    kebabProgress.stopAnimation(),
+                onPanResponderMove: (_, gesture) =>
+                {
+                    kebabProgress.setValue(
+                        Math.min(
+                            1,
+                            Math.max(0, -gesture.dx / kebabWidth)
+                        )
+                    );
+                },
+                onPanResponderRelease: (_, gesture) =>
+                {
+                    const open = gesture.dx < -kebabWidth * .25
+                        || gesture.vx < -.5;
+                    setKebab(open, open);
+                },
+                onPanResponderTerminate: () => setKebab(false, false),
+                onPanResponderTerminationRequest: () => false,
+                onStartShouldSetPanResponder: () => true,
+            }
+        ),
+        [kebabProgress, kebabWidth, settings.haptics]
+    );
+    const kebabClosePanResponder = useMemo(
+        () => PanResponder.create(
+            {
+                onMoveShouldSetPanResponder: (_, gesture) =>
+                    gesture.dx > 4
+                    && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+                onPanResponderGrant: () =>
+                    kebabProgress.stopAnimation(),
+                onPanResponderMove: (_, gesture) =>
+                {
+                    kebabProgress.setValue(
+                        Math.min(
+                            1,
+                            Math.max(
+                                0,
+                                1 - gesture.dx / kebabWidth
+                            )
+                        )
+                    );
+                },
+                onPanResponderRelease: (_, gesture) =>
+                {
+                    const close = Math.abs(gesture.dx) < 4
+                        || gesture.dx > kebabWidth * .25
+                        || gesture.vx > .5;
+                    setKebab(!close, close);
+                },
+                onPanResponderTerminate: () => setKebab(false, false),
+                onPanResponderTerminationRequest: () => false,
+                onStartShouldSetPanResponder: () => true,
+            }
+        ),
+        [kebabProgress, kebabWidth, settings.haptics]
+    );
+    const lastWordsPanResponder = useMemo(
+        () => PanResponder.create(
+            {
+                onMoveShouldSetPanResponder: (_, gesture) =>
+                    gesture.dy > 4
+                    && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+                onPanResponderGrant: () =>
+                    lastWordsProgress.stopAnimation(),
+                onPanResponderMove: (_, gesture) =>
+                {
+                    lastWordsProgress.setValue(
+                        Math.min(
+                            1,
+                            Math.max(
+                                0,
+                                1 - gesture.dy / safeHeight
+                            )
+                        )
+                    );
+                },
+                onPanResponderRelease: (_, gesture) =>
+                {
+                    if (!lastWordsOpenRef.current)
+                    {
+                        setLastWords(false, false);
+                        return;
+                    }
+
+                    const close = gesture.dy > safeHeight * .125
+                        || gesture.vy > .5;
+                    setLastWords(!close, false);
+                },
+                onPanResponderTerminate: () => setLastWords(false, false),
+            }
+        ),
+        [lastWordsProgress, safeHeight, settings.haptics]
     );
 
     function selectionHaptic()
@@ -1122,7 +1346,10 @@ function CountdownApp()
         width: number
     )
     {
-        drawerMeasurements.current[key] = width;
+        drawerMeasurements.current[key] = Math.max(
+            drawerMeasurements.current[key] || 0,
+            width
+        );
         const measured = Math.max(
             128,
             ...Object.values(drawerMeasurements.current)
@@ -1131,6 +1358,33 @@ function CountdownApp()
     }
 
     function setDrawer(
+        open: boolean,
+        feedback = true
+    )
+    {
+        if (feedback && settings.haptics)
+        {
+            selectionHaptic();
+        }
+
+        if (open)
+        {
+            setKebab(false, false);
+            setLastWords(false, false);
+        }
+
+        setDrawerOpen(open);
+        Animated.timing(
+            drawerProgress,
+            {
+                duration: DRAWER_ANIMATION_MILLISECONDS,
+                toValue: open ? 1 : 0,
+                useNativeDriver: true,
+            }
+        ).start();
+    }
+
+    function setKebab(
         open: boolean,
         feedback = true
     )
@@ -1151,12 +1405,47 @@ function CountdownApp()
                 logScrollMode.current = 'new';
             }
 
+            setDrawer(false, false);
+            setLastWords(false, false);
             setLogs(nextLogs);
         }
 
-        setDrawerOpen(open);
+        setKebabOpen(open);
         Animated.timing(
-            drawerProgress,
+            kebabProgress,
+            {
+                duration: DRAWER_ANIMATION_MILLISECONDS,
+                toValue: open ? 1 : 0,
+                useNativeDriver: true,
+            }
+        ).start();
+    }
+
+    function setLastWords(
+        open: boolean,
+        feedback = true
+    )
+    {
+        if (!open)
+        {
+            Keyboard.dismiss();
+        }
+
+        if (feedback && settings.haptics)
+        {
+            selectionHaptic();
+        }
+
+        if (open)
+        {
+            setDrawer(false, false);
+            setKebab(false, false);
+        }
+
+        lastWordsOpenRef.current = open;
+        setLastWordsOpen(open);
+        Animated.timing(
+            lastWordsProgress,
             {
                 duration: DRAWER_ANIMATION_MILLISECONDS,
                 toValue: open ? 1 : 0,
@@ -1453,7 +1742,17 @@ function CountdownApp()
     useEffect(
         () =>
         {
-            if (!drawerOpen)
+            drawerProgress.setValue(drawerOpen ? 1 : 0);
+            kebabProgress.setValue(kebabOpen ? 1 : 0);
+            lastWordsProgress.setValue(lastWordsOpen ? 1 : 0);
+        },
+        [height, width]
+    );
+
+    useEffect(
+        () =>
+        {
+            if (!drawerOpen && !kebabOpen && !lastWordsOpen)
             {
                 return;
             }
@@ -1462,7 +1761,18 @@ function CountdownApp()
                 'hardwareBackPress',
                 () =>
                 {
-                    setDrawer(false);
+                    if (lastWordsOpen)
+                    {
+                        setLastWords(false);
+                    }
+                    else if (kebabOpen)
+                    {
+                        setKebab(false);
+                    }
+                    else
+                    {
+                        setDrawer(false);
+                    }
 
                     return true;
                 }
@@ -1470,7 +1780,7 @@ function CountdownApp()
 
             return () => subscription.remove();
         },
-        [drawerOpen, settings.haptics]
+        [drawerOpen, kebabOpen, lastWordsOpen, settings.haptics]
     );
 
     if (!fontLoaded)
@@ -1502,17 +1812,26 @@ function CountdownApp()
                                 drawerAnimation,
                             ]}
                         >
-                            <View
-                                style={[
+                            <ScrollView
+                                bounces={false}
+                                contentContainerStyle={[
                                     styles.drawerContent,
                                     {
+                                        minHeight: height,
                                         paddingBottom:
                                             insets.bottom + 16,
+                                        paddingLeft: insets.left + 8,
                                         paddingTop: insets.top + 16,
+                                        width: drawerWidth,
                                     },
                                 ]}
+                                contentInsetAdjustmentBehavior="never"
+                                nestedScrollEnabled
+                                overScrollMode="never"
+                                showsVerticalScrollIndicator={false}
                             >
                                 <Text
+                                    numberOfLines={1}
                                     onTextLayout={event => measureDrawer(
                                         'title',
                                         (event.nativeEvent.lines[0]?.width
@@ -1523,6 +1842,27 @@ function CountdownApp()
                                     Countdown
                                 </Text>
                                 <View>
+                                    <SettingRow
+                                        accessibilityLabel={
+                                            settings.notifications
+                                                ? 'Disable Notifications'
+                                                : 'Enable Notifications'
+                                        }
+                                        icon={settings.notifications
+                                            ? 'notifications-outline'
+                                            : 'notifications-off-outline'}
+                                        label="Notification"
+                                        onMeasure={value => measureDrawer(
+                                            'notification',
+                                            value + 128
+                                        )}
+                                        onValueChange={value =>
+                                            updateSetting(
+                                                'notifications',
+                                                value
+                                            )}
+                                        value={settings.notifications}
+                                    />
                                     <SettingRow
                                         accessibilityLabel={
                                             settings.sound
@@ -1559,73 +1899,8 @@ function CountdownApp()
                                             updateSetting('haptics', value)}
                                         value={settings.haptics}
                                     />
-                                    <SettingRow
-                                        accessibilityLabel={
-                                            settings.notifications
-                                                ? 'Disable Notifications'
-                                                : 'Enable Notifications'
-                                        }
-                                        icon={settings.notifications
-                                            ? 'notifications-outline'
-                                            : 'notifications-off-outline'}
-                                        label="Notification"
-                                        onMeasure={value => measureDrawer(
-                                            'notification',
-                                            value + 128
-                                        )}
-                                        onValueChange={value =>
-                                            updateSetting(
-                                                'notifications',
-                                                value
-                                            )}
-                                        value={settings.notifications}
-                                    />
                                 </View>
-                                <View style={styles.logSection}>
-                                    <ScrollView
-                                        onContentSizeChange={() =>
-                                        {
-                                            if (logScrollMode.current !== 'none')
-                                            {
-                                                logScroll.current?.scrollToEnd(
-                                                    {
-                                                        animated:
-                                                            logScrollMode.current
-                                                            === 'new',
-                                                    }
-                                                );
-                                                logScrollMode.current = 'none';
-                                            }
-                                        }}
-                                        ref={logScroll}
-                                        showsVerticalScrollIndicator={false}
-                                    >
-                                        {logs.map(
-                                            log => (
-                                                <View
-                                                    key={log.id}
-                                                    style={styles.logRow}
-                                                >
-                                                    <Text
-                                                        style={styles.logMessage}
-                                                    >
-                                                        {log.message}
-                                                    </Text>
-                                                    <Text
-                                                        style={
-                                                            styles.logTimestamp
-                                                        }
-                                                    >
-                                                        {formatLogTimestamp(
-                                                            log.timestamp
-                                                        )}
-                                                    </Text>
-                                                </View>
-                                            )
-                                        )}
-                                    </ScrollView>
-                                </View>
-                                <View>
+                                <View style={styles.drawerBottom}>
                                     <View>
                                         {LINKS.map(
                                             link => (
@@ -1657,7 +1932,73 @@ function CountdownApp()
                                         {appConfig.expo.version}
                                     </Text>
                                 </View>
-                            </View>
+                            </ScrollView>
+                        </Animated.View>
+                        <Animated.View
+                            accessibilityElementsHidden={!kebabOpen}
+                            importantForAccessibility={kebabOpen
+                                ? 'yes'
+                                : 'no-hide-descendants'}
+                            style={[
+                                styles.kebab,
+                                {
+                                    width: kebabWidth,
+                                },
+                                kebabAnimation,
+                            ]}
+                        >
+                            <ScrollView
+                                bounces={false}
+                                contentContainerStyle={[
+                                    styles.kebabContent,
+                                    {
+                                        minHeight: height,
+                                        paddingBottom: insets.bottom + 16,
+                                        paddingRight: insets.right + 8,
+                                        paddingTop: insets.top + 16,
+                                    },
+                                ]}
+                                contentInsetAdjustmentBehavior="never"
+                                nestedScrollEnabled
+                                onContentSizeChange={() =>
+                                {
+                                    if (logScrollMode.current !== 'none')
+                                    {
+                                        logScroll.current?.scrollToEnd(
+                                            {
+                                                animated:
+                                                    logScrollMode.current
+                                                    === 'new',
+                                            }
+                                        );
+                                        logScrollMode.current = 'none';
+                                    }
+                                }}
+                                overScrollMode="never"
+                                ref={logScroll}
+                                showsVerticalScrollIndicator={false}
+                            >
+                                <Text style={styles.kebabTitle}>
+                                    Logs
+                                </Text>
+                                {logs.map(
+                                    log => (
+                                        <View
+                                            key={log.id}
+                                            style={styles.logRow}
+                                        >
+                                            <Text style={styles.logMessage}>
+                                                {log.message}
+                                            </Text>
+                                            <Text style={styles.logTimestamp}>
+                                                {formatLogTimestamp(
+                                                    log.timestamp
+                                                )}
+                                            </Text>
+                                        </View>
+                                    )
+                                )}
+                            </ScrollView>
                         </Animated.View>
                         <Animated.View
                             style={[
@@ -1705,9 +2046,6 @@ function CountdownApp()
                                                                 'Gidole',
                                                             fontSize:
                                                                 valueSize,
-                                                            fontVariant: [
-                                                                'tabular-nums',
-                                                            ],
                                                             lineHeight:
                                                                 valueSize,
                                                             textAlign:
@@ -1749,7 +2087,9 @@ function CountdownApp()
                                     ? 'Close Menu'
                                     : 'Open Menu'}
                                 hitSlop={16}
-                                onPress={() => setDrawer(!drawerOpen)}
+                                onPress={() => kebabOpen
+                                    ? setKebab(false)
+                                    : setDrawer(!drawerOpen)}
                                 style={[
                                     styles.menuButton,
                                     {
@@ -1765,6 +2105,28 @@ function CountdownApp()
                                 />
                             </Pressable>
                             <Pressable
+                                accessibilityLabel={kebabOpen
+                                    ? 'Close Logs'
+                                    : 'Open Logs'}
+                                hitSlop={16}
+                                onPress={() => drawerOpen
+                                    ? setDrawer(false)
+                                    : setKebab(!kebabOpen)}
+                                style={[
+                                    styles.kebabButton,
+                                    {
+                                        right: insets.right + 8,
+                                        top: insets.top + 8,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    color="#FFFFFF"
+                                    name="ellipsis-vertical-outline"
+                                    size={32}
+                                />
+                            </Pressable>
+                            <Pressable
                                 accessibilityLabel="Share Snapshot"
                                 disabled={sharing}
                                 hitSlop={16}
@@ -1772,8 +2134,8 @@ function CountdownApp()
                                 style={[
                                     styles.shareButton,
                                     {
-                                        right: insets.right + 8,
-                                        top: insets.top + 8,
+                                        bottom: insets.bottom + 8,
+                                        left: insets.left + 8,
                                     },
                                 ]}
                             >
@@ -1783,7 +2145,25 @@ function CountdownApp()
                                     size={32}
                                 />
                             </Pressable>
-                            {!drawerOpen && (
+                            <Pressable
+                                accessibilityLabel="Open Last Words"
+                                hitSlop={16}
+                                onPress={() => setLastWords(true)}
+                                style={[
+                                    styles.lastWordsButton,
+                                    {
+                                        bottom: insets.bottom + 8,
+                                        right: insets.right + 8,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    color="#FFFFFF"
+                                    name="document-text-outline"
+                                    size={32}
+                                />
+                            </Pressable>
+                            {!drawerOpen && !kebabOpen && (
                                 <View
                                     {...edgePanResponder.panHandlers}
                                     style={[
@@ -1797,6 +2177,20 @@ function CountdownApp()
                                     ]}
                                 />
                             )}
+                            {!drawerOpen && !kebabOpen && (
+                                <View
+                                    {...kebabEdgePanResponder.panHandlers}
+                                    style={[
+                                        styles.kebabEdgeGesture,
+                                        {
+                                            width: Math.max(
+                                                32,
+                                                insets.right + 32
+                                            ),
+                                        },
+                                    ]}
+                                />
+                            )}
                             {drawerOpen && (
                                 <Pressable
                                     {...closePanResponder.panHandlers}
@@ -1805,6 +2199,54 @@ function CountdownApp()
                                     style={styles.contentOverlay}
                                 />
                             )}
+                            {kebabOpen && (
+                                <Pressable
+                                    {...kebabClosePanResponder.panHandlers}
+                                    accessibilityLabel="Close Logs"
+                                    onPress={() => setKebab(false)}
+                                    style={styles.contentOverlay}
+                                />
+                            )}
+                        </Animated.View>
+                        {lastWordsOpen && (
+                            <Pressable
+                                accessibilityLabel="Close Last Words"
+                                onPress={() => setLastWords(false)}
+                                style={styles.lastWordsBackdrop}
+                            />
+                        )}
+                        <Animated.View
+                            accessibilityElementsHidden={!lastWordsOpen}
+                            importantForAccessibility={lastWordsOpen
+                                ? 'yes'
+                                : 'no-hide-descendants'}
+                            pointerEvents={lastWordsOpen ? 'auto' : 'none'}
+                            style={[
+                                styles.lastWords,
+                                lastWordsAnimation,
+                            ]}
+                        >
+                            <LastWordsPanel
+                                bottomInset={insets.bottom}
+                                onClose={() => setLastWords(false, false)}
+                                onFeedback={() =>
+                                {
+                                    if (settings.haptics)
+                                    {
+                                        selectionHaptic();
+                                    }
+                                }}
+                                panHandlers={
+                                    lastWordsPanResponder.panHandlers
+                                }
+                                open={lastWordsOpen}
+                                sideInset={Math.max(
+                                    8,
+                                    insets.left,
+                                    insets.right
+                                )}
+                                topInset={insets.top}
+                            />
                         </Animated.View>
                     </View>
                 </Screen>
@@ -1863,6 +2305,480 @@ export default function App()
     );
 }
 
+function LastWordsPanel(
+    {
+        bottomInset,
+        onClose,
+        onFeedback,
+        open,
+        panHandlers,
+        sideInset,
+        topInset,
+    }: {
+        bottomInset: number;
+        onClose: () => void;
+        onFeedback: () => void;
+        open: boolean;
+        panHandlers: ReturnType<typeof PanResponder.create>['panHandlers'];
+        sideInset: number;
+        topInset: number;
+    }
+)
+{
+    const contentInput = useRef<TextInput>(null);
+    const focusNewWord = useRef(false);
+    const listScroll = useRef<ScrollView>(null);
+    const listScrollOffset = useRef(0);
+    const titleInput = useRef<TextInput>(null);
+    const [selectedId, setSelectedId] = useState<string>();
+    const [words, setWords] = useState(loadLastWords);
+    const selected = words.find(word => word.id === selectedId);
+    const sortedWords = useMemo(
+        () => [...words].sort(
+            (left, right) => Number(right.pinned) - Number(left.pinned)
+                || right.updatedAt - left.updatedAt
+        ),
+        [words]
+    );
+
+    useEffect(
+        () =>
+        {
+            if (!selectedId || !focusNewWord.current)
+            {
+                return;
+            }
+
+            focusNewWord.current = false;
+            const frame = requestAnimationFrame(
+                () => titleInput.current?.focus()
+            );
+
+            return () => cancelAnimationFrame(frame);
+        },
+        [selectedId]
+    );
+
+    useEffect(
+        () =>
+        {
+            if (open || !selected)
+            {
+                return;
+            }
+
+            const nextWords = words.filter(
+                word => word.id !== selected.id || hasLastWordContent(word)
+            );
+            persistValue(LAST_WORDS_STORAGE_KEY, nextWords);
+            setSelectedId(undefined);
+            setWords(nextWords);
+        },
+        [open]
+    );
+
+    function createWord()
+    {
+        const timestamp = Date.now();
+        const word: LastWord = {
+            content: '',
+            createdAt: timestamp,
+            id: String(timestamp),
+            pinned: false,
+            title: '',
+            updatedAt: timestamp,
+        };
+        const nextWords = [word, ...words].slice(0, MAX_LAST_WORDS);
+        focusNewWord.current = true;
+        setWords(nextWords);
+        setSelectedId(word.id);
+        onFeedback();
+    }
+
+    function deleteWord()
+    {
+        Keyboard.dismiss();
+
+        if (!selected)
+        {
+            return;
+        }
+
+        onFeedback();
+
+        Alert.alert(
+            'Delete Last Words',
+            'This note will be permanently deleted from this device.',
+            [
+                {
+                    onPress: onFeedback,
+                    style: 'cancel',
+                    text: 'Cancel',
+                },
+                {
+                    onPress: () =>
+                    {
+                        const nextWords = words.filter(
+                            word => word.id !== selected.id
+                        );
+                        persistValue(LAST_WORDS_STORAGE_KEY, nextWords);
+                        Keyboard.dismiss();
+                        setSelectedId(undefined);
+                        setWords(nextWords);
+                        onFeedback();
+                    },
+                    style: 'destructive',
+                    text: 'Delete',
+                },
+            ]
+        );
+    }
+
+    async function shareWord()
+    {
+        Keyboard.dismiss();
+
+        if (!selected)
+        {
+            return;
+        }
+
+        onFeedback();
+
+        try
+        {
+            await Share.share(
+                {
+                    message: [selected.title, selected.content]
+                        .filter(value => value.trim())
+                        .join('\n\n') || 'Last Words',
+                    title: selected.title || 'Last Words',
+                }
+            );
+        }
+        catch
+        {
+            Alert.alert(
+                'Unable To Share',
+                'These words could not be shared.'
+            );
+        }
+    }
+
+    function leaveEditor()
+    {
+        if (!selected)
+        {
+            return;
+        }
+
+        const nextWords = words.filter(
+            word => word.id !== selected.id || hasLastWordContent(word)
+        );
+        persistValue(LAST_WORDS_STORAGE_KEY, nextWords);
+        Keyboard.dismiss();
+        setSelectedId(undefined);
+        setWords(nextWords);
+    }
+
+    function togglePinned()
+    {
+        Keyboard.dismiss();
+
+        if (!selected)
+        {
+            return;
+        }
+
+        updateWord(
+            {
+                pinned: !selected.pinned,
+            }
+        );
+        onFeedback();
+    }
+
+    function updateWord(update: Partial<LastWord>)
+    {
+        if (!selected)
+        {
+            return;
+        }
+
+        const nextWords = words.map(
+            word => word.id === selected.id
+                ? {
+                    ...word,
+                    ...update,
+                    updatedAt: Date.now(),
+                }
+                : word
+        );
+        persistValue(
+            LAST_WORDS_STORAGE_KEY,
+            nextWords.filter(hasLastWordContent)
+        );
+        setWords(nextWords);
+    }
+
+    return (
+        <View style={styles.lastWordsContent}>
+            <View
+                {...panHandlers}
+                style={[
+                    styles.lastWordsHeader,
+                    {
+                        paddingLeft: sideInset,
+                        paddingRight: sideInset,
+                        paddingTop: topInset,
+                    },
+                ]}
+            >
+                <Pressable
+                    accessibilityLabel={selected
+                        ? 'Back To Last Words'
+                        : 'Close Last Words'}
+                    hitSlop={16}
+                    onPress={() =>
+                    {
+                        onFeedback();
+
+                        if (selected)
+                        {
+                            leaveEditor();
+                        }
+                        else
+                        {
+                            onClose();
+                        }
+                    }}
+                    style={styles.lastWordsHeaderButton}
+                >
+                    <Ionicons
+                        color="#FFFFFF"
+                        name={selected
+                            ? 'arrow-back-outline'
+                            : 'close-outline'}
+                        size={32}
+                    />
+                </Pressable>
+                <Pressable
+                    accessibilityLabel="Dismiss Keyboard"
+                    onPress={() => Keyboard.dismiss()}
+                    style={styles.lastWordsTitleContainer}
+                >
+                    <Text
+                        numberOfLines={1}
+                        style={styles.lastWordsTitle}
+                    >
+                        Last Words
+                    </Text>
+                </Pressable>
+                <Pressable
+                    accessibilityLabel={selected
+                        ? 'Share Last Words'
+                        : 'Add Last Words'}
+                    hitSlop={16}
+                    onPress={selected
+                        ? () => void shareWord()
+                        : createWord}
+                    style={styles.lastWordsHeaderButton}
+                >
+                    <Ionicons
+                        color="#FFFFFF"
+                        name={selected
+                            ? 'share-outline'
+                            : 'add-outline'}
+                        size={32}
+                    />
+                </Pressable>
+            </View>
+            <View style={styles.lastWordsBody}>
+            {selected && (
+                <View
+                    style={[
+                        styles.lastWordsEditor,
+                        {
+                            paddingBottom: bottomInset + 8,
+                            paddingLeft: sideInset + 8,
+                            paddingRight: sideInset + 8,
+                        },
+                    ]}
+                >
+                    <Pressable
+                        accessibilityLabel="Dismiss Keyboard"
+                        onPress={() => Keyboard.dismiss()}
+                        style={styles.keyboardDismissArea}
+                    />
+                    <TextInput
+                        accessibilityLabel="Last Words Title"
+                        autoCapitalize="sentences"
+                        autoCorrect
+                        keyboardAppearance="dark"
+                        onChangeText={title => updateWord({ title })}
+                        onSubmitEditing={() => contentInput.current?.focus()}
+                        ref={titleInput}
+                        returnKeyLabel="↵"
+                        returnKeyType="default"
+                        submitBehavior="submit"
+                        style={styles.lastWordsTitleInput}
+                        value={selected.title}
+                    />
+                    <ScrollView
+                        contentContainerStyle={
+                            styles.lastWordsContentScrollContainer
+                        }
+                        keyboardShouldPersistTaps="handled"
+                        overScrollMode="never"
+                        showsVerticalScrollIndicator={false}
+                        style={styles.lastWordsContentScroll}
+                    >
+                        <TextInput
+                            accessibilityLabel="Last Words Content"
+                            autoCapitalize="sentences"
+                            autoCorrect
+                            keyboardAppearance="dark"
+                            multiline
+                            onChangeText={content => updateWord({ content })}
+                            ref={contentInput}
+                            scrollEnabled={false}
+                            style={styles.lastWordsContentInput}
+                            textAlignVertical="top"
+                            value={selected.content}
+                        />
+                    </ScrollView>
+                    <View style={styles.lastWordsToolbar}>
+                        <Pressable
+                            accessibilityLabel="Dismiss Keyboard"
+                            onPress={() => Keyboard.dismiss()}
+                            style={styles.keyboardDismissArea}
+                        />
+                        <Pressable
+                            accessibilityLabel={selected.pinned
+                                ? 'Unpin Last Words'
+                                : 'Pin Last Words'}
+                            hitSlop={16}
+                            onPress={togglePinned}
+                            style={styles.lastWordsToolbarButton}
+                        >
+                            <Ionicons
+                                color="#FFFFFF"
+                                name={selected.pinned
+                                    ? 'bookmark'
+                                    : 'bookmark-outline'}
+                                size={32}
+                            />
+                        </Pressable>
+                        <Pressable
+                            accessibilityLabel="Delete Last Words"
+                            hitSlop={16}
+                            onPress={deleteWord}
+                            style={styles.lastWordsToolbarButton}
+                        >
+                            <Ionicons
+                                color="#FFFFFF"
+                                name="trash-outline"
+                                size={32}
+                            />
+                        </Pressable>
+                    </View>
+                </View>
+            )}
+                <ScrollView
+                    accessibilityElementsHidden={Boolean(selected)}
+                    contentContainerStyle={[
+                        styles.lastWordsList,
+                        {
+                            paddingBottom: bottomInset + 8,
+                            paddingLeft: sideInset + 8,
+                            paddingRight: sideInset + 8,
+                        },
+                    ]}
+                    contentInsetAdjustmentBehavior="never"
+                    importantForAccessibility={selected
+                        ? 'no-hide-descendants'
+                        : 'auto'}
+                    keyboardShouldPersistTaps="handled"
+                    onScroll={event =>
+                    {
+                        listScrollOffset.current =
+                            event.nativeEvent.contentOffset.y;
+                    }}
+                    overScrollMode="never"
+                    pointerEvents={selected ? 'none' : 'auto'}
+                    ref={listScroll}
+                    showsVerticalScrollIndicator={false}
+                    scrollEventThrottle={16}
+                    style={[
+                        styles.lastWordsListScroll,
+                        selected && styles.lastWordsListHidden,
+                    ]}
+                >
+                    {sortedWords.length === 0 ? (
+                        <View style={styles.lastWordsEmpty}>
+                            <Text style={styles.lastWordsEmptyTitle}>
+                                No Words Yet
+                            </Text>
+                            <Text style={styles.lastWordsEmptyText}>
+                                Leave something behind.
+                            </Text>
+                        </View>
+                    ) : sortedWords.map(
+                        word => (
+                            <Pressable
+                                accessibilityLabel={word.title
+                                    ? `Open ${word.title}`
+                                    : 'Open Last Words'}
+                                key={word.id}
+                                onPress={() =>
+                                {
+                                    focusNewWord.current = false;
+                                    onFeedback();
+                                    setSelectedId(word.id);
+                                }}
+                                style={styles.lastWordsRow}
+                            >
+                                <View style={styles.lastWordsRowHeader}>
+                                    <View style={styles.lastWordsRowTitleGroup}>
+                                        {word.pinned && (
+                                            <Ionicons
+                                                color="#FFFFFF"
+                                                name="bookmark"
+                                                size={16}
+                                                style={styles.lastWordsBookmark}
+                                            />
+                                        )}
+                                        <Text
+                                            numberOfLines={1}
+                                            style={styles.lastWordsRowTitle}
+                                        >
+                                            {word.title}
+                                        </Text>
+                                    </View>
+                                    <Text style={styles.lastWordsDate}>
+                                        {formatLogTimestamp(word.updatedAt)}
+                                    </Text>
+                                </View>
+                                <View style={styles.lastWordsRowLine}>
+                                    <Text
+                                        numberOfLines={1}
+                                        style={styles.lastWordsPreview}
+                                    >
+                                        {word.content}
+                                    </Text>
+                                    <Text style={styles.lastWordsTime}>
+                                        {formatLogTime(word.updatedAt)}
+                                    </Text>
+                                </View>
+                            </Pressable>
+                        )
+                    )}
+                </ScrollView>
+            </View>
+        </View>
+    );
+}
+
 function LinkRow(
     {
         icon,
@@ -1889,6 +2805,7 @@ function LinkRow(
                 size={32}
             />
             <Text
+                numberOfLines={1}
                 onTextLayout={event => onMeasure(
                     event.nativeEvent.lines[0]?.width || 0
                 )}
@@ -1942,6 +2859,7 @@ function SettingRow(
                 />
             )}
             <Text
+                numberOfLines={1}
                 onTextLayout={event => onMeasure(
                     event.nativeEvent.lines[0]?.width || 0
                 )}
@@ -1976,6 +2894,7 @@ const styles = StyleSheet.create(
             position: 'absolute',
             right: 0,
             top: 0,
+            zIndex: 0,
         },
         contentOverlay: {
             bottom: 0,
@@ -1983,6 +2902,7 @@ const styles = StyleSheet.create(
             position: 'absolute',
             right: 0,
             top: 0,
+            zIndex: 3,
         },
         countdownContainer: {
             alignItems: 'center',
@@ -1997,16 +2917,207 @@ const styles = StyleSheet.create(
             left: 0,
             position: 'absolute',
             top: 0,
+            zIndex: 1,
+        },
+        drawerBottom: {
+            marginTop: 'auto',
         },
         drawerContent: {
-            flex: 1,
-            paddingHorizontal: 8,
+            flexGrow: 1,
+            paddingRight: 8,
         },
         drawerTitle: {
             color: '#FFFFFF',
             fontFamily: 'Gidole',
             fontSize: 32,
             lineHeight: 64,
+        },
+        lastWords: {
+            backgroundColor: '#000000',
+            bottom: 0,
+            left: 0,
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            zIndex: 4,
+        },
+        lastWordsBackdrop: {
+            bottom: 0,
+            left: 0,
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            zIndex: 3,
+        },
+        lastWordsBookmark: {
+            includeFontPadding: false,
+        },
+        lastWordsBody: {
+            flex: 1,
+            position: 'relative',
+        },
+        lastWordsButton: {
+            alignItems: 'center',
+            height: 64,
+            justifyContent: 'center',
+            position: 'absolute',
+            width: 64,
+            zIndex: 2,
+        },
+        lastWordsContent: {
+            backgroundColor: '#000000',
+            flex: 1,
+        },
+        lastWordsContentInput: {
+            color: '#FFFFFF',
+            flexGrow: 1,
+            fontFamily: 'Gidole',
+            fontSize: 16,
+            zIndex: 1,
+        },
+        lastWordsContentScroll: {
+            flex: 1,
+            zIndex: 1,
+        },
+        lastWordsContentScrollContainer: {
+            flexGrow: 1,
+        },
+        lastWordsDate: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 16,
+            lineHeight: 32,
+            minHeight: 32,
+            textAlign: 'right',
+        },
+        lastWordsEditor: {
+            backgroundColor: '#000000',
+            bottom: 0,
+            left: 0,
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            zIndex: 2,
+        },
+        lastWordsEmpty: {
+            alignItems: 'center',
+            flex: 1,
+            justifyContent: 'center',
+            minHeight: 256,
+        },
+        lastWordsEmptyText: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 16,
+        },
+        lastWordsEmptyTitle: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 32,
+            lineHeight: 64,
+        },
+        lastWordsHeader: {
+            alignItems: 'center',
+            flexDirection: 'row',
+        },
+        lastWordsHeaderButton: {
+            alignItems: 'center',
+            height: 64,
+            justifyContent: 'center',
+            width: 64,
+        },
+        lastWordsList: {
+            flexGrow: 1,
+        },
+        lastWordsListHidden: {
+            opacity: 0,
+        },
+        lastWordsListScroll: {
+            flex: 1,
+            zIndex: 1,
+        },
+        lastWordsPreview: {
+            color: '#FFFFFF',
+            flex: 1,
+            fontFamily: 'Gidole',
+            fontSize: 16,
+            lineHeight: 16,
+            minHeight: 16,
+        },
+        lastWordsRow: {
+            justifyContent: 'center',
+            minHeight: 64,
+        },
+        lastWordsRowHeader: {
+            alignItems: 'center',
+            flexDirection: 'row',
+            gap: 8,
+        },
+        lastWordsRowLine: {
+            alignItems: 'center',
+            flexDirection: 'row',
+        },
+        lastWordsRowTitle: {
+            color: '#FFFFFF',
+            flex: 1,
+            fontFamily: 'Gidole',
+            fontSize: 16,
+            lineHeight: 16,
+            minHeight: 16,
+        },
+        lastWordsRowTitleGroup: {
+            alignItems: 'baseline',
+            flex: 1,
+            flexDirection: 'row',
+            gap: 8,
+        },
+        lastWordsTime: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 16,
+            lineHeight: 16,
+            minHeight: 16,
+            textAlign: 'right',
+        },
+        lastWordsTitle: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 32,
+            lineHeight: 64,
+            textAlign: 'center',
+        },
+        lastWordsTitleContainer: {
+            alignItems: 'center',
+            flex: 1,
+            height: 64,
+            justifyContent: 'center',
+        },
+        lastWordsTitleInput: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 16,
+            includeFontPadding: false,
+            textAlignVertical: 'center',
+            zIndex: 1,
+        },
+        lastWordsToolbar: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            position: 'relative',
+        },
+        lastWordsToolbarButton: {
+            alignItems: 'center',
+            height: 64,
+            justifyContent: 'center',
+            width: 64,
+            zIndex: 1,
+        },
+        keyboardDismissArea: {
+            bottom: 0,
+            left: 0,
+            position: 'absolute',
+            right: 0,
+            top: 0,
         },
         linkLabel: {
             color: '#FFFFFF',
@@ -2027,6 +3138,38 @@ const styles = StyleSheet.create(
             top: 0,
             zIndex: 1,
         },
+        kebab: {
+            backgroundColor: '#000000',
+            bottom: 0,
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            zIndex: 1,
+        },
+        kebabButton: {
+            alignItems: 'center',
+            height: 64,
+            justifyContent: 'center',
+            position: 'absolute',
+            width: 64,
+            zIndex: 4,
+        },
+        kebabContent: {
+            flexGrow: 1,
+        },
+        kebabEdgeGesture: {
+            bottom: 0,
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            zIndex: 1,
+        },
+        kebabTitle: {
+            color: '#FFFFFF',
+            fontFamily: 'Gidole',
+            fontSize: 32,
+            lineHeight: 64,
+        },
         logMessage: {
             color: '#FFFFFF',
             flex: 1,
@@ -2037,11 +3180,6 @@ const styles = StyleSheet.create(
             alignItems: 'baseline',
             flexDirection: 'row',
             paddingVertical: 2,
-        },
-        logSection: {
-            flex: 1,
-            minHeight: 64,
-            overflow: 'hidden',
         },
         logTimestamp: {
             color: '#FFFFFF',
@@ -2055,7 +3193,7 @@ const styles = StyleSheet.create(
             justifyContent: 'center',
             position: 'absolute',
             width: 64,
-            zIndex: 2,
+            zIndex: 4,
         },
         row: {
             alignItems: 'baseline',

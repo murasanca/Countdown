@@ -36,5 +36,5 @@
     "start": "expo start",
     "typecheck": "tsc --noEmit"
   },
-  "version": "2026.8.23"
+  "version": "2026.8.30"
 }
