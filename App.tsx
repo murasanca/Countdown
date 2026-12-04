@@ -5,6 +5,7 @@ import {
     useFonts,
 } from '@expo-google-fonts/gidole';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { isRunningInExpoGo } from 'expo';
 import MaterialCommunityIcons from
     '@expo/vector-icons/MaterialCommunityIcons';
 import {
@@ -33,6 +34,7 @@ import {
     Keyboard,
     Linking,
     PanResponder,
+    Platform,
     Pressable,
     ScrollView,
     Share,
@@ -1091,10 +1093,10 @@ function CountdownApp()
     const kebabProgress = useRef(new Animated.Value(0)).current;
     const lastWordsProgress = useRef(new Animated.Value(0)).current;
     const lastWordsOpenRef = useRef(false);
-    const logScroll = useRef<ScrollView>(null);
+    const logScroll = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
     const logScrollMode = useRef<'initial' | 'new' | 'none'>('initial');
     const notificationSettingsPending = useRef(false);
-    const snapshot = useRef<ScrollView>(null);
+    const snapshot = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
     const safeHeight = height - insets.bottom - insets.top;
     const safeWidth = width - insets.left - insets.right;
     const drawerWidth = Math.min(
@@ -1193,7 +1195,6 @@ function CountdownApp()
                     setDrawer(open, open);
                 },
                 onPanResponderTerminate: () => setDrawer(false, false),
-                onStartShouldSetPanResponder: () => true,
             }
         ),
         [drawerProgress, drawerWidth, settings.haptics]
@@ -1259,7 +1260,6 @@ function CountdownApp()
                 },
                 onPanResponderTerminate: () => setKebab(false, false),
                 onPanResponderTerminationRequest: () => false,
-                onStartShouldSetPanResponder: () => true,
             }
         ),
         [kebabProgress, kebabWidth, settings.haptics]
@@ -1795,7 +1795,9 @@ function CountdownApp()
                 <Screen
                     activityState={2}
                     homeIndicatorHidden
-                    statusBarHidden
+                    statusBarHidden={Platform.OS === 'ios' && isRunningInExpoGo()
+                        ? undefined
+                        : true}
                     style={styles.screen}
                 >
                     <View style={styles.app}>
@@ -2169,6 +2171,7 @@ function CountdownApp()
                                     style={[
                                         styles.edgeGesture,
                                         {
+                                            top: insets.top + 88,
                                             width: Math.max(
                                                 32,
                                                 insets.left + 32
@@ -2183,6 +2186,7 @@ function CountdownApp()
                                     style={[
                                         styles.kebabEdgeGesture,
                                         {
+                                            top: insets.top + 88,
                                             width: Math.max(
                                                 32,
                                                 insets.right + 32
@@ -2325,11 +2329,11 @@ function LastWordsPanel(
     }
 )
 {
-    const contentInput = useRef<TextInput>(null);
+    const contentInput = useRef<import("react").ComponentRef<typeof TextInput>>(null);
     const focusNewWord = useRef(false);
-    const listScroll = useRef<ScrollView>(null);
+    const listScroll = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
     const listScrollOffset = useRef(0);
-    const titleInput = useRef<TextInput>(null);
+    const titleInput = useRef<import("react").ComponentRef<typeof TextInput>>(null);
     const [selectedId, setSelectedId] = useState<string>();
     const [words, setWords] = useState(loadLastWords);
     const selected = words.find(word => word.id === selectedId);

@@ -1,6 +1,4 @@
 # Logs
-*.jks
-*.keystore
 logs
 *.log
 npm-debug.log*
@@ -22,7 +20,6 @@ lib-cov
 
 # Coverage directory used by tools like istanbul
 coverage
-credentials.json
 *.lcov
 
 # nyc test coverage
@@ -151,8 +148,24 @@ vite.config.ts.timestamp-*
 expo-env.d.ts
 # @end expo-cli
 
+# Local Environment And Generated Projects
 .DS_Store
 .expo/
 /android/
 /ios/
 /modules/**/android/build/
+
+# Mobile Release Artifacts
+*.aab
+*.apk
+*.ipa
+*.xcarchive/
+
+# Signing Credentials
+credentials.json
+*.jks
+*.keystore
+*.mobileprovision
+*.p8
+*.p12
+*.provisionprofile

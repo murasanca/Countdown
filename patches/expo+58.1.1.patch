@@ -1,7 +1,7 @@
 diff --git a/node_modules/expo/node_modules/@expo/cli/build/src/start/platforms/android/gradle.js b/node_modules/expo/node_modules/@expo/cli/build/src/start/platforms/android/gradle.js
 --- a/node_modules/expo/node_modules/@expo/cli/build/src/start/platforms/android/gradle.js
 +++ b/node_modules/expo/node_modules/@expo/cli/build/src/start/platforms/android/gradle.js
-@@ -74,8 +74,7 @@ async function assembleAsync(androidProjectPath, { variant, port, appName, build
+@@ -79,8 +79,7 @@
          'lint',
          // ignore tests
          '-x',

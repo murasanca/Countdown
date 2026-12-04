@@ -1,0 +1,28 @@
+diff --git a/node_modules/react-native-view-shot/android/src/main/java/fr/greweb/reactnativeviewshot/ViewShot.java b/node_modules/react-native-view-shot/android/src/main/java/fr/greweb/reactnativeviewshot/ViewShot.java
+--- a/node_modules/react-native-view-shot/android/src/main/java/fr/greweb/reactnativeviewshot/ViewShot.java
++++ b/node_modules/react-native-view-shot/android/src/main/java/fr/greweb/reactnativeviewshot/ViewShot.java
+@@ -35,6 +35,8 @@
+ import java.io.FileOutputStream;
+ import java.io.IOException;
+ import java.io.OutputStream;
++import java.lang.annotation.Retention;
++import java.lang.annotation.RetentionPolicy;
+ import java.nio.ByteBuffer;
+ import java.nio.charset.Charset;
+ import java.util.ArrayList;
+@@ -96,6 +98,7 @@
+ 
+     @SuppressWarnings("WeakerAccess")
+     @IntDef({Formats.JPEG, Formats.PNG, Formats.WEBP, Formats.RAW})
++    @Retention(RetentionPolicy.SOURCE)
+     public @interface Formats {
+         int JPEG = 0; // Bitmap.CompressFormat.JPEG.ordinal();
+         int PNG = 1;  // Bitmap.CompressFormat.PNG.ordinal();
+@@ -113,6 +116,7 @@
+      * Supported Output results.
+      */
+     @StringDef({Results.BASE_64, Results.DATA_URI, Results.TEMP_FILE, Results.ZIP_BASE_64})
++    @Retention(RetentionPolicy.SOURCE)
+     public @interface Results {
+         /**
+          * Save screenshot as temp file on device.

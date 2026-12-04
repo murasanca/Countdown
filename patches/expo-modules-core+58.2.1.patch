@@ -1,15 +1,13 @@
 diff --git a/node_modules/expo-modules-core/android/src/main/AndroidManifest.xml b/node_modules/expo-modules-core/android/src/main/AndroidManifest.xml
-index 38c8a2a..ed163d2 100644
 --- a/node_modules/expo-modules-core/android/src/main/AndroidManifest.xml
 +++ b/node_modules/expo-modules-core/android/src/main/AndroidManifest.xml
-@@ -1,5 +1,4 @@
+@@ -1,14 +1,9 @@
 -<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 -          xmlns:tools="http://schemas.android.com/tools">
 +<manifest xmlns:android="http://schemas.android.com/apk/res/android">
  
      <application>
          <meta-data
-@@ -6,8 +5,4 @@
              android:name="org.unimodules.core.AppLoader#react-native-headless"
              android:value="expo.modules.adapters.react.apploader.RNHeadlessAppLoader" />
 -        <meta-data
@@ -18,16 +16,16 @@ index 38c8a2a..ed163d2 100644
 -            tools:replace="android:value" />
      </application>
  
-</manifest>
-diff --git a/node_modules/expo-modules-core/android/src/main/cpp/fabric/ExpoComponentDescriptorFactory.cpp b/node_modules/expo-modules-core/android/src/main/cpp/fabric/ExpoComponentDescriptorFactory.cpp
-index 896e795..d07c96f 100644
---- a/node_modules/expo-modules-core/android/src/main/cpp/fabric/ExpoComponentDescriptorFactory.cpp
-+++ b/node_modules/expo-modules-core/android/src/main/cpp/fabric/ExpoComponentDescriptorFactory.cpp
-@@ -14,6 +14,6 @@ react::ComponentDescriptor::Unique concreteExpoComponentDescriptorConstructor(
-   auto descriptor = std::make_unique<AndroidExpoViewComponentDescriptor>(
-     parameters,
--    react::RawPropsParser(/*useRawPropsJsiValue=*/true)
-+    react::RawPropsParser()
-   );
+ </manifest>
+diff --git a/node_modules/expo-modules-core/expo-module-gradle-plugin/build.gradle.kts b/node_modules/expo-modules-core/expo-module-gradle-plugin/build.gradle.kts
+--- a/node_modules/expo-modules-core/expo-module-gradle-plugin/build.gradle.kts
++++ b/node_modules/expo-modules-core/expo-module-gradle-plugin/build.gradle.kts
+@@ -3,7 +3,7 @@
+ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
  
-   if (statePropMap.contains(std::static_pointer_cast<std::string const>(parameters.flavor))) {
+ plugins {
+-  kotlin("jvm") version "2.2.21"
++  kotlin("jvm") version "2.4.20"
+   id("java-gradle-plugin")
+ }
+ 

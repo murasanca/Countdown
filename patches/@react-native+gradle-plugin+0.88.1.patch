@@ -1,0 +1,100 @@
+diff --git a/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/src/main/kotlin/com/facebook/react/utils/AgpConfiguratorUtils.kt b/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/src/main/kotlin/com/facebook/react/utils/AgpConfiguratorUtils.kt
+--- a/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/src/main/kotlin/com/facebook/react/utils/AgpConfiguratorUtils.kt
++++ b/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/src/main/kotlin/com/facebook/react/utils/AgpConfiguratorUtils.kt
+@@ -92,12 +92,10 @@
+               .getByType(ApplicationAndroidComponentsExtension::class.java)
+               .finalizeDsl { ext ->
+                 ext.buildFeatures.resValues = true
+-                ext.defaultConfig.resValue(
+-                    "string",
+-                    "react_native_dev_server_ip",
+-                    devServerIp,
+-                )
+-                ext.defaultConfig.resValue("integer", "react_native_dev_server_port", devServerPort)
++                ext.buildTypes.filter { it.isDebuggable }.forEach { buildType ->
++                  buildType.resValue("string", "react_native_dev_server_ip", devServerIp)
++                  buildType.resValue("integer", "react_native_dev_server_port", devServerPort)
++                }
+               }
+         }
+ 
+diff --git a/node_modules/@react-native/gradle-plugin/gradle/libs.versions.toml b/node_modules/@react-native/gradle-plugin/gradle/libs.versions.toml
+--- a/node_modules/@react-native/gradle-plugin/gradle/libs.versions.toml
++++ b/node_modules/@react-native/gradle-plugin/gradle/libs.versions.toml
+@@ -4,7 +4,7 @@
+ guava = "31.0.1-jre"
+ javapoet = "1.13.0"
+ junit = "4.13.2"
+-kotlin = "2.2.0"
++kotlin = "2.4.20"
+ assertj = "3.25.1"
+ ktfmt = "0.22.0"
+ 
+diff --git a/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/build.gradle.kts b/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/build.gradle.kts
+--- a/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/build.gradle.kts
++++ b/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/build.gradle.kts
+@@ -64,11 +64,11 @@
+ 
+ tasks.withType<KotlinCompile>().configureEach {
+   compilerOptions {
+-    apiVersion.set(KotlinVersion.KOTLIN_2_0)
++    apiVersion.set(KotlinVersion.KOTLIN_2_2)
+     // See comment above on JDK 11 support
+     jvmTarget.set(JvmTarget.JVM_11)
+     allWarningsAsErrors.set(
+-        project.properties["enableWarningsAsErrors"]?.toString()?.toBoolean() ?: false,
++        providers.gradleProperty("enableWarningsAsErrors").orNull?.toBoolean() ?: false,
+     )
+   }
+ }
+diff --git a/node_modules/@react-native/gradle-plugin/settings-plugin/build.gradle.kts b/node_modules/@react-native/gradle-plugin/settings-plugin/build.gradle.kts
+--- a/node_modules/@react-native/gradle-plugin/settings-plugin/build.gradle.kts
++++ b/node_modules/@react-native/gradle-plugin/settings-plugin/build.gradle.kts
+@@ -54,11 +54,11 @@
+ 
+ tasks.withType<KotlinCompile>().configureEach {
+   compilerOptions {
+-    apiVersion.set(KotlinVersion.KOTLIN_2_0)
++    apiVersion.set(KotlinVersion.KOTLIN_2_2)
+     // See comment above on JDK 11 support
+     jvmTarget.set(JvmTarget.JVM_11)
+     allWarningsAsErrors.set(
+-        project.properties["enableWarningsAsErrors"]?.toString()?.toBoolean() ?: false,
++        providers.gradleProperty("enableWarningsAsErrors").orNull?.toBoolean() ?: false,
+     )
+   }
+ }
+diff --git a/node_modules/@react-native/gradle-plugin/shared/build.gradle.kts b/node_modules/@react-native/gradle-plugin/shared/build.gradle.kts
+--- a/node_modules/@react-native/gradle-plugin/shared/build.gradle.kts
++++ b/node_modules/@react-native/gradle-plugin/shared/build.gradle.kts
+@@ -33,11 +33,11 @@
+ 
+ tasks.withType<KotlinCompile>().configureEach {
+   compilerOptions {
+-    apiVersion.set(KotlinVersion.KOTLIN_2_0)
++    apiVersion.set(KotlinVersion.KOTLIN_2_2)
+     // See comment above on JDK 11 support
+     jvmTarget.set(JvmTarget.JVM_11)
+     allWarningsAsErrors.set(
+-        project.properties["enableWarningsAsErrors"]?.toString()?.toBoolean() ?: false,
++        providers.gradleProperty("enableWarningsAsErrors").orNull?.toBoolean() ?: false,
+     )
+   }
+ }
+diff --git a/node_modules/@react-native/gradle-plugin/shared-testutil/build.gradle.kts b/node_modules/@react-native/gradle-plugin/shared-testutil/build.gradle.kts
+--- a/node_modules/@react-native/gradle-plugin/shared-testutil/build.gradle.kts
++++ b/node_modules/@react-native/gradle-plugin/shared-testutil/build.gradle.kts
+@@ -27,11 +27,11 @@
+ 
+ tasks.withType<KotlinCompile>().configureEach {
+   compilerOptions {
+-    apiVersion.set(KotlinVersion.KOTLIN_2_0)
++    apiVersion.set(KotlinVersion.KOTLIN_2_2)
+     // See comment above on JDK 11 support
+     jvmTarget.set(JvmTarget.JVM_11)
+     allWarningsAsErrors.set(
+-        project.properties["enableWarningsAsErrors"]?.toString()?.toBoolean() ?: false,
++        providers.gradleProperty("enableWarningsAsErrors").orNull?.toBoolean() ?: false,
+     )
+   }
+ }

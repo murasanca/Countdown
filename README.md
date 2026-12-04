@@ -16,7 +16,7 @@
 <h1 align="center">Countdown</h1>
 
 <p align="center">
-	A Dark, Full-Screen, Open-Source Horror Countdown App for Android and iOS.
+	An Offline, Open-Source Horror Countdown Timer for Android, iPad, and iPhone
 </p>
 
 <p align="center">
@@ -27,61 +27,63 @@
 
 ## Overview
 
-Countdown is a cinematic horror countdown timer and entertainment app for Android, iPad, and iPhone devices. Inspired by the unsettling simplicity of fictional death countdown experiences, it presents an ominous estimate of the user's remaining lifetime through a minimal, full-screen interface.
+Countdown is an open-source horror countdown timer for Android, iPad, and iPhone. It presents a fictional death countdown in a dark, full-screen interface. The timer runs offline and does not use personal information to assign a deadline.
 
-Each installation receives a locally generated future deadline. Countdown stores that deadline on the device, restores it between launches, and updates the remaining years, days, hours, minutes, and seconds in real time.
+Countdown generates a deadline on the device, preserves it between launches, and starts a new countdown as the current one expires. Leading time units turn red when they reach zero. Optional haptics mark those transitions, and an optional heartbeat follows the timer's second-by-second rhythm.
 
-As leading time units reach zero, Countdown turns the affected values red and can trigger optional haptic feedback. A synchronized heartbeat reinforces each visible second. Independently controlled, permission-aware local notifications provide a reminder 24 hours after the latest session begins and an expiry reminder one second before the assigned deadline.
+When notifications are enabled and permitted by the operating system, Countdown schedules a reminder 24 hours after the latest session begins and an expiry alert for the end of the current countdown. The operating system controls notification delivery.
 
-Last Words provides a private, local space to create, edit, pin, delete, and share personal notes without an account or cloud service.
+Last Words is a private, on-device notes space. Create, delete, edit, pin, and share notes without an account or cloud service.
 
-Countdown is a fictional entertainment experience. It cannot determine, predict, or represent a person's actual lifespan.
+Countdown is fictional entertainment and cannot predict anyone's lifespan.
 
 ## Features
 
-- **Ad-Free Experience:** Use every feature without accounts, advertising, analytics, subscriptions, or tracking.
-- **Atmospheric Feedback:** Experience synchronized heartbeat audio, optional haptics, and visual state changes.
-- **Dark Interface:** Focus on a pure black interface shaped by cinematic horror aesthetics.
-- **Full-Screen Display:** Enter an immersive, responsive layout without visible navigation bars or status bars.
-- **Last Words:** Create, edit, pin, delete, and share personal notes stored locally on the device.
-- **Local Fate Timeline:** Review significant countdown, notification, sharing, sound, and vibration events stored on the device.
-- **Local Persistence:** Keep the assigned deadline and important timeline events between app launches.
-- **Native Snapshot Sharing:** Share a clean countdown image rendered at the device's native screen resolution.
-- **Offline Operation:** Calculate, restore, and display the countdown without an internet connection.
-- **Open-Source Code:** Inspect, modify, and redistribute the project under the GNU Affero General Public License v3.
-- **Permission-Aware Notifications:** Receive independent 24-hour and expiry reminders while keeping the in-app setting synchronized with the operating system's permission state.
-- **Responsive Layout:** Run Countdown across supported Android and iOS phones and tablets with safe-area-aware positioning.
-- **Second-Synchronized Audio:** Hear an optional heartbeat aligned with every visible second transition.
-- **Settings:** Control heartbeat audio, haptic feedback, and local notifications independently.
-- **Time Breakdown:** Read the remaining years, days, hours, minutes, and seconds at a glance.
+- **Ad-Free Experience:** Use Countdown without accounts, ads, analytics, subscriptions, or tracking.
+- **Atmospheric Feedback:** Hear a synchronized heartbeat, feel optional haptics, and see leading time units turn red.
+- **Dark Interface:** Read the timer on a black background designed for a cinematic horror experience.
+- **Full-Screen Display:** Store builds hide system bars for an immersive view. Expo Go on iOS retains control of its status bar.
+- **Last Words:** Create, delete, edit, pin, and share notes stored on the device.
+- **Local Fate Timeline:** Review recorded countdown, notification, sharing, sound, and vibration events in Logs.
+- **Local Persistence:** Keep your deadline, notes, settings, and timeline across app launches.
+- **Native Snapshot Sharing:** Share a PNG of the countdown through the system share sheet.
+- **Offline Operation:** Run the timer and use local features without an internet connection.
+- **Open-Source Code:** Inspect the project under the license described below.
+- **Permission-Aware Notifications:** Enable or disable the scheduled reminders together, subject to the device's notification permissions.
+- **Responsive Layout:** Use Countdown on supported Android and iOS phones and tablets. Controls respect screen insets.
+- **Second-Synchronized Audio:** Hear a heartbeat aligned with visible second transitions when sound is enabled.
+- **Settings:** Control haptic feedback, heartbeat audio, and local notifications separately.
+- **Time Breakdown:** View remaining time in days, hours, minutes, seconds, and years.
 
 ## Feature Access
 
-- **Last Words:** Select the bookmark button in the lower-right corner to create and manage private notes.
-- **Logs:** Select the vertical ellipsis in the upper-right corner or swipe inward from the right edge to review the local event timeline.
-- **Settings:** Select the menu button in the upper-left corner or swipe inward from the left edge to manage notifications, sound, vibration, and project links.
-- **Snapshot Sharing:** Select the share button in the lower-left corner to generate and share the current countdown image through the native share sheet.
+- **Last Words:** Tap the document icon in the lower-right corner to open your notes.
+- **Logs:** Tap the vertical ellipsis in the upper-right corner or swipe inward from the right edge below the top controls to open the event timeline.
+- **Settings:** Tap the menu icon in the upper-left corner or swipe inward from the left edge below the top controls to adjust notifications, sound, and vibration.
+- **Snapshot Sharing:** Tap the share icon in the lower-left corner to open the system share sheet with a PNG of the current countdown.
 
 ## Privacy
 
-Countdown processes its countdown, Last Words, settings, and timeline entirely on the device. It does not require an account, collect personal information, display advertising, run analytics, or track users. The core experience works offline; external links and application downloads require an internet connection.
+Countdown keeps your deadline, event timeline, Last Words notes, and preferences on the device. It does not collect personal information, display advertising, require an account, run analytics, or track users. Internet access is not required for the countdown or notes. It may be needed when opening external links or sharing through a service you choose.
 
 Read the complete [Privacy Policy](https://murasanca.com/PrivacyPolicyCountdown).
 
 ## Development
 
+Install the locked dependencies, then run the command for your target platform or use the type check:
+
 ```bash
-npm install
+npm ci
 npm run android
 npm run ios
 npm run typecheck
 ```
 
-Countdown uses Expo Continuous Native Generation. Android and iOS projects are generated from `app.json`, dependency patches, and local config plugins.
+Countdown uses Continuous Native Generation with Expo SDK 58. The build generates Android and iOS projects from `app.json`, config plugins, and version-specific dependency patches. Generated native projects are not committed. Keep the Android resource inputs in `plugins/android-res/`; the build copies them into the generated project.
 
 ## License
 
-Countdown is open source under the GNU Affero General Public License v3. See the [LICENSE](LICENSE).
+Countdown is open source under the GNU Affero General Public License v3. See the [LICENSE](LICENSE). The bundled Android text-field resources have a separate [license notice](plugins/ANDROID_RESOURCE_NOTICE.md).
 
 ## Technology
 
@@ -91,9 +93,9 @@ Countdown is open source under the GNU Affero General Public License v3. See the
 
 ## Why Countdown
 
-Countdown delivers the unsettling simplicity of a fictional death countdown app without accounts, complicated setup, or unnecessary navigation. Open the app and the remaining lifetime appears immediately through a clear, dramatic, and responsive display.
+Countdown is for people looking for a fictional death timer rather than a calendar, deadline tracker, or prediction tool. Open it to see the countdown without setup, and use Last Words when you want a private place for a note.
 
-Built as a lightweight scary countdown experience, Countdown combines cinematic presentation, Last Words, local persistence, native sharing, permission-aware notifications, and dependable behavior across Android and iOS devices.
+The horror timer, notes, and recent activity work offline. The app leaves the decision to share a note or snapshot to you.
 
 <hr>
 <img alt="ms" src="https://raw.githubusercontent.com/murasanca/Database/main/MS/msW1024x256.png">

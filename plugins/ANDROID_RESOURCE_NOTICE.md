@@ -1,0 +1,1 @@
+The EditText background and nine-patch images in android-res are derived from AndroidX AppCompat 1.7.0 (Android Open Source Project), licensed under the Apache License, Version 2.0. The original artwork and insets are retained; only its private resource names are replaced. See APACHE-2.0.txt.
