@@ -66,7 +66,7 @@ Countdown is fictional entertainment and cannot predict anyone's lifespan.
 
 Countdown keeps your deadline, event timeline, Last Words notes, and preferences on the device. It does not collect personal information, display advertising, require an account, run analytics, or track users. Internet access is not required for the countdown or notes. It may be needed when opening external links or sharing through a service you choose.
 
-Read the complete [Privacy Policy](https://murasanca.com/PrivacyPolicyCountdown).
+Read the complete [Countdown Privacy Policy](https://murasanca.com/PrivacyPolicyCountdown/).
 
 ## Development
 
